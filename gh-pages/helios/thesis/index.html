@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NVDA Tail-Risk Thesis · Helios Tape</title>
+  <style>
+    :root{color-scheme:dark;--bg:#08111a;--panel:#101f2a;--line:#25404a;--text:#e8f4f1;--soft:#c7d8d5;--muted:#93aaa9;--mint:#40e0bd;--amber:#f5ba5c;--red:#ff7790}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,sans-serif}a{color:var(--mint)}
+    .wrap{max-width:1050px;margin:auto;padding:24px}.nav{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:16px}.brand{font-size:13px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}.navlinks{display:flex;gap:17px;font-size:14px;flex-wrap:wrap}
+    .hero{padding:48px 0 28px}.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.18em;color:var(--mint);font-weight:700}h1{font-size:clamp(37px,6vw,65px);line-height:1.06;letter-spacing:-.055em;margin:12px 0 18px}h2{font-size:23px;line-height:1.2;margin:0 0 12px}h3{font-size:16px;margin:0 0 8px}.lead{font-size:20px;color:var(--soft);max-width:820px;margin:0}.tag{display:inline-block;border:1px solid var(--mint);border-radius:99px;color:var(--mint);font-size:12px;letter-spacing:.06em;padding:4px 11px;margin-top:20px}
+    .section{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:25px 27px;margin:18px 0}.section p{color:var(--soft);margin:8px 0 13px}.muted,.small{color:var(--muted);font-size:13px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.stat{border:1px solid var(--line);border-radius:10px;padding:14px}.label{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}.num{font-size:27px;font-weight:700;font-variant-numeric:tabular-nums}.stat p{font-size:12px;margin:2px 0 0}.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}.rule{padding-left:14px;border-left:3px solid var(--amber)}.rule strong{color:var(--text)}.rule p{margin:4px 0 0}.chartbox{overflow-x:auto}.chartbox svg{display:block;width:100%;min-width:660px;height:auto}.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:12px 0}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}.formula{font:13px/1.55 ui-monospace,SFMono-Regular,monospace;padding:12px 15px;background:#07141b;border:1px solid var(--line);border-radius:8px;overflow:auto}.source{font-size:13px;color:var(--muted)}.bad{color:var(--red)}.good{color:var(--mint)}
+    @media(max-width:720px){.wrap{padding:16px}.hero{padding:33px 0 18px}.section{padding:20px 16px}.grid,.two{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="nav"><span class="brand">Helios Tape / Research</span><span class="navlinks"><a href="../">Blotter</a><a href="../orders/">Nightly orders</a><a href="https://github.com/Jessie-BP/fintech-535">Source</a></span></nav>
+  <header class="hero"><div class="eyebrow">Final project · Checkpoint 1 · Investment thesis</div><h1>Sell premium when<br>the left tail is quieter.</h1><p class="lead"><strong>One-sentence thesis:</strong> NVDA's five-session losses of at least 10% occur less often when its 20-day average is above its 50-day average, so selling short-dated cash-secured puts only in that regime should reduce severe assignment losses compared with an always-on NVDA wheel while still collecting option premium.</p><span class="tag" id="updated">Loading nightly tracker…</span></header>
+
+  <section class="section"><h2>Daily thesis tracker</h2><p>Each dot is the return from one NVDA close to the close five NASDAQ sessions later. Green dots started with the 20-day mean above the 50-day mean; amber dots started below it. The red line marks a 10% loss. The last five days have no known outcome yet and are excluded. This chart refreshes from the same LSEG history that drives the nightly orders.</p>
+    <div class="legend"><span><i class="dot" style="background:var(--mint)"></i>Wheel allowed</span><span><i class="dot" style="background:var(--amber)"></i>Wheel paused</span><span><i class="dot" style="background:var(--red)"></i>−10% tail threshold</span></div>
+    <div class="chartbox" id="chart"><p class="muted">Loading daily NVDA closes…</p></div>
+    <div class="grid" style="margin-top:14px"><div class="stat"><div class="label">Uptrend · 10% loss rate</div><div class="num good" id="up-rate">—</div><p id="up-count">—</p></div><div class="stat"><div class="label">Downtrend · 10% loss rate</div><div class="num" style="color:var(--amber)" id="down-rate">—</div><p id="down-count">—</p></div><div class="stat"><div class="label">Difference · down minus up</div><div class="num" id="gap">—</div><p>Positive supports the tail-risk part of the thesis.</p></div></div>
+    <p class="small" id="tracker-note">Window: last 250 sessions from the nightly LSEG pull. Five-day windows overlap, so observations are not independent. This tests the stock tail, not option fills or total wheel P&amp;L.</p>
+  </section>
+
+  <section class="section"><h2>What the older sample says</h2><p id="baseline">Loading historical comparison…</p><p class="source">The historical comparison reuses the <a href="../orders/backtest.json">stock-only backtest series</a> (NVDA LSEG split-adjusted daily prices); it derives the same 20/50 regime and next-five-session loss test. It is descriptive and selected after seeing NVDA. The shorter daily tracker above is the live check.</p></section>
+
+  <section class="section"><div class="two"><div><h2>Horizon &amp; trading mechanism</h2><p>I expect any regime difference to be useful for roughly <strong>6–18 months</strong> before macro conditions or option pricing adapt. The Sanji order seeks the first listed expiry at least five calendar days away, so an option cycle is usually about <strong>5–9 calendar days</strong>. Assignment can leave 100 NVDA shares in the book for several weeks; the strategy then writes covered calls in an uptrend or sells the shares in a downtrend.</p><p>The signal is computed after the close. Orders are for the next session's open. The strategy does not know tomorrow's fill price when it decides.</p></div><div><h2>Why it might exist</h2><p>Large technology stock declines often persist across more than one day while option sellers face asymmetric downside: one large assignment can erase many small credits. A slow trend filter may avoid some of those episodes. The premium is compensation for taking stock downside, not free income. <a href="https://www.optionseducation.org/strategies/all-strategies/cash-secured-put">OIC's cash-secured put guide</a> explains the assignment and stock risk.</p><p>This is a <strong>working hypothesis</strong>. A lower loss frequency in the uptrend bucket is necessary evidence, but it does not establish profitable option selling.</p></div></div></section>
+
+  <section class="section"><h2>What would make me wrong</h2><div class="grid"><div class="rule"><strong>01 · Tail separation vanishes</strong><p>On the rolling 250-session tracker, the uptrend 10% loss rate matches or exceeds the downtrend rate for 20 consecutive trading sessions, with at least 40 observations in each bucket.</p></div><div class="rule"><strong>02 · Premium does not pay for loss</strong><p>After at least 20 resolved option cycles, net wheel P&amp;L after spread, fees and assignment losses is nonpositive, or below a cash-secured always-on wheel over the same dates and capital.</p></div><div class="rule"><strong>03 · Execution consumes the credit</strong><p>Once open quotes are available, median bid–ask spread plus commissions exceeds 25% of the quoted option premium over 20 candidate trades. The gross thesis then has too little room for error.</p></div></div><p class="small">Conditions 02 and 03 cannot be marked pass/fail yet: Sanji fills and reliable open option quotes have not been incorporated into this tracker.</p></section>
+
+  <section class="section"><h2>Rough alpha and costs</h2><p>The proposed edge is <em>tail-loss avoidance plus collected premium</em>. A deliberately rough scale: if conditioning reduces the chance of a 10% five-day stock loss by 6 percentage points, that is about 0.6% of cash collateral in avoided 10%-loss events per cycle (<code>0.06 × 0.10</code>), before other losses, foregone premiums or option payoffs. It is a risk proxy, <strong>not measured alpha</strong>. For one option with roughly <span id="collateral">$16,500</span> collateral, an assumed 0.5% gross weekly credit is about <span id="credit">$83</span>; an assumed 0.1% round-trip spread and fees is about <span id="cost">$17</span>. That leaves about 0.4% before assignment losses. These are scenario inputs, not observed option quotes.</p><p>The existing stock-only 20/50 backtest earned <span id="filter-cagr">—</span> CAGR versus <span id="hold-cagr">—</span> for buy-and-hold over its historical window, excluding trading costs. It does <strong>not</strong> prove wheel alpha. The option strategy needs measured fills and a capital-matched benchmark before any positive alpha claim is justified.</p><div class="formula">Expected net wheel edge = collected option credit − spread/fees − assignment loss − foregone upside − opportunity cost of cash</div></section>
+
+  <section class="section"><h2>Macro environment</h2><p>Fed rate changes can alter equity discount rates, the return on cash held to secure puts, and the attractiveness of owning a growth stock. A broad technology selloff or weaker AI capital spending could turn NVDA's stock tail worse faster than a 20/50 filter reacts; implied volatility and premium might rise at the same time as realized assignment losses. A strong tech rally creates the opposite problem: covered calls cap upside and a paused wheel may miss gains. I therefore treat the filter as a conditional risk control, not a forecast that NVDA will rise. The <a href="https://www.federalreserve.gov/monetarypolicy/monetary-policy-what-are-its-goals-how-does-it-work.htm">Federal Reserve explains</a> how rate changes affect financial conditions and equity prices.</p></section>
+
+  <p class="small">Research checkpoint · See the <a href="../orders/">order-generation page</a>, <a href="https://github.com/Jessie-BP/fintech-535/blob/main/scripts/nvda_orders.py">strategy code</a>, and <a href="https://peachyhabanero.com/designing-a-thesis.html">course thesis guide</a>.</p>
+</div>
+<script>
+(function(){
+  const $=id=>document.getElementById(id),set=(id,s)=>{$(id).textContent=s};
+  const pct=n=>(100*n).toFixed(1)+'%';
+  function observations(h){const out=[];for(let i=0;i+5<h.length;i++){const a=h[i],b=h[i+5];if(!(a.c>0&&b.c>0))continue;out.push({d:a.d,r:b.c/a.c-1,up:a.m20>a.m50})}return out}
+  function summarize(rows){const up=rows.filter(r=>r.up),down=rows.filter(r=>!r.up),rate=x=>x.length?x.filter(r=>r.r<=-.10).length/x.length:NaN;return{up,down,u:rate(up),d:rate(down)}}
+  function chart(rows){if(!rows.length){set('chart','No completed five-session outcomes yet.');return}
+    const W=960,H=330,L=52,R=18,T=16,B=38,pw=W-L-R,ph=H-T-B,min=Math.min(-.16,...rows.map(x=>x.r)),max=Math.max(.16,...rows.map(x=>x.r)),lo=Math.floor(min/.05)*.05,hi=Math.ceil(max/.05)*.05;
+    const x=i=>L+i/(rows.length-1)*pw,y=v=>T+(hi-v)/(hi-lo)*ph;
+    let g='';for(let v=Math.ceil(lo/.05)*.05;v<=hi+.0001;v+=.05){const yy=y(v);g+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="${Math.abs(v+.1)<.001?'#ff7790':'#25404a'}" stroke-width="${Math.abs(v+.1)<.001?2:1}"/><text x="${L-8}" y="${yy+4}" text-anchor="end" fill="#93aaa9" font-size="12">${Math.round(v*100)}%</text>`}
+    for(let i=0;i<rows.length;i+=Math.max(1,Math.floor(rows.length/6))){const xx=x(i);g+=`<text x="${xx}" y="${H-10}" text-anchor="middle" fill="#93aaa9" font-size="12">${rows[i].d.slice(0,7)}</text>`}
+    rows.forEach((r,i)=>{g+=`<circle cx="${x(i).toFixed(1)}" cy="${y(r.r).toFixed(1)}" r="3.3" fill="${r.up?'#40e0bd':'#f5ba5c'}" opacity=".8"><title>${r.d} · ${r.up?'wheel allowed':'wheel paused'} · next 5 sessions ${(r.r*100).toFixed(2)}%</title></circle>`});
+    $('chart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Five-session NVDA return by starting trend regime; red line is minus ten percent">${g}</svg>`;
+  }
+  fetch('../orders/signal.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(d=>{
+    if(!Array.isArray(d.history))throw Error('signal has no price history');
+    set('updated',`LSEG closes through ${d.as_of} · next orders ${d.for}`);
+    const rows=observations(d.history),s=summarize(rows);chart(rows);
+    set('up-rate',pct(s.u));set('down-rate',pct(s.d));set('gap',pct(s.d-s.u));
+    set('up-count',`${s.up.filter(r=>r.r<=-.1).length} losses / ${s.up.length} starting sessions`);
+    set('down-count',`${s.down.filter(r=>r.r<=-.1).length} losses / ${s.down.length} starting sessions`);
+    const collateral=Math.round(d.close*100),money=n=>'$'+Math.round(n).toLocaleString('en-US');
+    set('collateral',money(collateral));set('credit',money(collateral*.005));set('cost',money(collateral*.001));
+    set('tracker-note',`Window: ${d.history[0].d} to ${d.history.at(-1).d}; ${rows.length} completed, overlapping five-session outcomes. Last five starts are excluded. Source: nightly LSEG NVDA.O TRDPRC_1. This tests stock tail risk, not option fills or wheel P&L.`);
+  }).catch(e=>{set('updated','Daily tracker unavailable');set('chart','Could not read nightly signal: '+e.message)});
+  fetch('../orders/backtest.json').then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(d=>{
+    const series=d.series||[],h=series.map(z=>({d:z.d,c:z.h,m20:0,m50:0}));for(let i=49;i<h.length;i++){h[i].m20=h.slice(i-19,i+1).reduce((a,z)=>a+z.c,0)/20;h[i].m50=h.slice(i-49,i+1).reduce((a,z)=>a+z.c,0)/50}
+    const s=summarize(observations(h.slice(49)));
+    set('baseline',`From ${d.start} through ${d.end}, the stock-only record shows a ≥10% five-session loss after ${pct(s.u)} of uptrend starts (${s.up.length} observations) versus ${pct(s.d)} of downtrend starts (${s.down.length} observations). This supports the tail-separation hypothesis over that window, but says nothing about whether option credits beat assignment losses.`);
+    set('filter-cagr',pct(d.strategy.cagr));set('hold-cagr',pct(d.buy_hold.cagr));
+  }).catch(e=>set('baseline','Historical comparison unavailable: '+e.message));
+})();
+</script>
+</body>
+</html>
