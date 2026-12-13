@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """NVDA volatility risk premium tracker: 30-day ATM implied vol vs. realized vol.
 
-Thesis: NVDA options usually price more volatility than the stock then delivers,
-so a disciplined option seller earns the gap; the gap shrinks or flips in
-downtrends, which is why the wheel pauses when the 20-day mean is below the 50.
+The PMCC thesis uses this volatility spread as context for selling weekly calls
+in uptrends. Testing the overlay requires weekly call prices and returns.
 
 Implied vol: each session, take the monthly NVDA expiry closest to 30 calendar
 days out (14-70 DTE), the two $5 strikes that bracket the close, and average the
@@ -12,8 +11,8 @@ Expired contracts use LSEG's ^<month><yy> suffix, so history can be rebuilt.
 
 Realized vol: annualized standard deviation of daily log returns.
   rv    = trailing 21 sessions (known today)
-  rvf   = the 5 sessions after the day, the life of a 5DTE+ wheel option;
-          iv - rvf is the premium a seller earned on that day's quote
+  rvf   = the 5 sessions after the day, approximating a weekly call’s life;
+          iv - rvf is a volatility spread measured in percentage points
   rvf21 = the 21 sessions after the day, the 30-day option's own horizon
           (kept for comparison; 2026 looks worse on this window)
 
@@ -43,7 +42,7 @@ STRIKE_STEP = 5.0
 TARGET_DTE = 30
 MIN_DTE, MAX_DTE = 14, 70
 RV_WINDOW = 21     # trailing realized vol
-RV_FWD = 5         # forward realized vol: the wheel holds each option about 5 sessions
+RV_FWD = 5         # forward realized vol over roughly one trading week
 REFRESH_DAYS = 21  # nightly: recompute implied vol for the last N calendar days
 PASSES = 4         # LSEG drops requests at random; re-ask for sessions still missing
 
@@ -282,11 +281,11 @@ def build(start: date | None) -> dict:
                   "call/put TR.IMPLIEDVOLATILITY averaged at the two $5 strikes around the close, "
                   "interpolated to the close",
             "rv": f"realized vol of daily log returns, annualized: rv trailing {RV_WINDOW} sessions, "
-                  f"rvf next {RV_FWD} sessions (the wheel's holding period), rvf21 next {RV_WINDOW}",
+                  f"rvf next {RV_FWD} sessions (roughly one trading week), rvf21 next {RV_WINDOW}",
             "caveat": "The 5-session forward window was chosen after seeing that the 21-session window "
-                      "was negative in 2026's uptrend; it matches the 5DTE+ holding period but is a "
+                      "looked weaker in uptrends; it approximates the weekly call horizon but is a "
                       "post-hoc choice. 30-day IV is compared with a shorter realized window.",
-            "trend": "20-day mean close above 50-day mean = up (the wheel's filter)",
+            "trend": "20-day mean close above 50-day mean = up",
             "source": "LSEG NVDA.O TRDPRC_1 and OPRA option RICs",
         },
         "summary": summarize(rows),
