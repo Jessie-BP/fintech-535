@@ -9,80 +9,64 @@
     :root{color-scheme:dark;--bg:#08111a;--panel:#101f2a;--line:#25404a;--text:#e8f4f1;--soft:#c7d8d5;--muted:#93aaa9;--mint:#40e0bd;--amber:#f5ba5c;--red:#ff7790}
     *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,sans-serif}a{color:var(--mint)}
     .wrap{max-width:1050px;margin:auto;padding:24px}.nav{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:16px}.brand{font-size:13px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}.navlinks{display:flex;gap:17px;font-size:14px;flex-wrap:wrap}
-    .hero{padding:48px 0 28px}.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.18em;color:var(--mint);font-weight:700}h1{font-size:clamp(37px,6vw,65px);line-height:1.06;letter-spacing:-.055em;margin:12px 0 18px}h2{font-size:23px;line-height:1.2;margin:0 0 12px}h3{font-size:16px;margin:0 0 8px}.lead{font-size:20px;color:var(--soft);max-width:860px;margin:0}.tag{display:inline-block;border:1px solid var(--mint);border-radius:99px;color:var(--mint);font-size:12px;letter-spacing:.06em;padding:4px 11px;margin-top:20px}
-    .section{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:25px 27px;margin:18px 0}.section p{color:var(--soft);margin:8px 0 13px}.muted,.small{color:var(--muted);font-size:13px}
-    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.stat{border:1px solid var(--line);border-radius:10px;padding:14px}.label{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}.num{font-size:27px;font-weight:700;font-variant-numeric:tabular-nums}.stat p{font-size:12px;margin:2px 0 0}
-    .rule{padding-left:14px;border-left:3px solid var(--amber)}.rule strong{color:var(--text)}.rule p{margin:4px 0 0}
-    .pill{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:99px;padding:2px 9px;margin-top:8px;border:1px solid}.pill.ok{color:var(--mint);border-color:var(--mint)}.pill.bad{color:var(--red);border-color:var(--red)}.pill.na{color:var(--muted);border-color:var(--line)}
+    .hero{padding:30px 0 8px}h1{font-size:clamp(35px,6vw,59px);line-height:1.06;letter-spacing:-.055em;margin:12px 0 18px}h2{font-size:22px;line-height:1.25;margin:0 0 10px}
+    .section{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:21px 25px;margin:14px 0}.section p{color:var(--soft);margin:6px 0 0}.small{color:var(--muted);font-size:13px}
+    .conditions{margin:0;padding-left:22px;color:var(--soft)}.conditions li+li{margin-top:8px}
+    .pill{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:99px;padding:2px 9px;margin-left:4px;border:1px solid}.pill.ok{color:var(--mint);border-color:var(--mint)}.pill.bad{color:var(--red);border-color:var(--red)}.pill.na{color:var(--muted);border-color:var(--line)}
     .chartbox{overflow-x:auto;position:relative}.chartbox svg{display:block;width:100%;min-width:660px;height:auto}.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:12px 0}.key{display:inline-block;width:16px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}.swatch{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
     .tip{position:absolute;pointer-events:none;background:#07141b;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.45;color:var(--soft);white-space:nowrap;display:none;z-index:2}.tip b{color:var(--text)}
-    .good{color:var(--mint)}.warn{color:var(--amber)}
-    @media(max-width:720px){.wrap{padding:16px}.hero{padding:33px 0 18px}.section{padding:20px 16px}.grid,.grid4{grid-template-columns:1fr}}
+    @media(max-width:720px){.wrap{padding:16px}.hero{padding:20px 0 4px}.section{padding:17px 16px}}
   </style>
 </head>
 <body>
 <div class="wrap">
   <nav class="nav"><span class="brand">Helios Tape / Research</span><span class="navlinks"><a href="../">Blotter</a><a href="../pmcc/">AAPL PMCC pilot</a><a href="https://github.com/Jessie-BP/fintech-535">Source</a></span></nav>
 
-  <header class="hero"><div class="eyebrow">Final project · Checkpoint 1 · Investment thesis</div>
+  <header class="hero">
     <h1>NVDA Poor Man’s Covered Call</h1>
-    <p class="lead"><strong>Investment thesis.</strong> During NVDA uptrends outside earnings windows, weekly out-of-the-money calls tend to price in more upside than NVDA delivers, so writing them against a deep-in-the-money LEAP can improve risk-adjusted returns versus holding the same LEAP alone after trading costs.</p>
-    <span class="tag" id="updated">Loading nightly tracker…</span>
   </header>
 
-  <section class="section"><h2>Daily tracker: implied vs. realized volatility</h2>
-    <p>The green line shows NVDA’s near-30-day at-the-money implied volatility at each close. The white line shows realized volatility over the next five trading sessions, plotted on the starting date. Both lines use ten-session averages. The dashed line shows trailing 21-session realized volatility near the latest date, where forward outcomes are still pending. Shading marks sessions when the 20-day moving average exceeds the 50-day moving average. This chart tracks the volatility environment. The PMCC thesis also depends on how often rallies reach the short strike and how much the short-call overlay earns after costs.</p>
-    <div class="legend"><span><i class="key" style="background:var(--mint)"></i>Implied vol (30-day ATM, 10-day avg)</span><span><i class="key" style="background:#e8f4f1"></i>Realized vol, next 5 sessions (10-day avg)</span><span><i class="key" style="background:repeating-linear-gradient(90deg,#93aaa9 0 4px,transparent 4px 7px)"></i>Realized vol, past 21 sessions</span><span><i class="swatch" style="background:rgba(64,224,189,.13)"></i>Uptrend</span></div>
-    <div class="chartbox" id="volchart"><p class="muted">Loading implied volatility…</p></div>
-    <h3 style="margin-top:22px">The premium, day by day</h3>
-    <p class="small">Each bar is implied minus subsequent realized volatility, in volatility points. Green bars start in an uptrend. Amber bars cover other sessions. A positive bar measures a volatility gap using the ATM proxy.</p>
-    <div class="legend"><span><i class="swatch" style="background:var(--mint)"></i>Uptrend</span><span><i class="swatch" style="background:var(--amber)"></i>Other sessions</span></div>
-    <div class="chartbox" id="spreadchart"></div>
-    <div class="grid4" style="margin-top:16px">
-      <div class="stat"><div class="label">Uptrend · IV beat RV</div><div class="num good" id="up-hit">—</div><p id="up-hit-n">—</p></div>
-      <div class="stat"><div class="label">Uptrend · mean IV−RV</div><div class="num good" id="up-spread">—</div><p id="up-spread-n">—</p></div>
-      <div class="stat"><div class="label">Other sessions · IV beat RV</div><div class="num warn" id="down-hit">—</div><p id="down-hit-n">—</p></div>
-      <div class="stat"><div class="label">Other sessions · mean IV−RV</div><div class="num warn" id="down-spread">—</div><p id="down-spread-n">—</p></div>
-    </div>
-    <p class="small" id="window-note"></p>
-    <p class="small" id="tracker-note">Source data comes from LSEG. The nightly GitHub Action runs the refresh step.</p>
-    <details style="margin-top:6px"><summary class="small" style="cursor:pointer">How the numbers are built</summary>
-      <p class="small"><b>Implied vol:</b> each session, the monthly NVDA expiry nearest 30 calendar days out (14–70), the two $5 strikes around the close, call and put implied vols averaged at each strike, then interpolated to the close. Expired contracts are read through LSEG's <code>^&lt;month&gt;&lt;yy&gt;</code> RIC suffix, so history is rebuilt from the same source. Sessions where LSEG returned no quote for those contracts are left blank, not filled.</p>
-      <p class="small"><b>Realized vol:</b> standard deviation of daily log returns, annualized with √252; forward over the next 5 sessions, trailing over the past 21. <b>Regime:</b> the 20-day mean close above the 50-day mean. The historical charts include earnings sessions and overlapping windows. Code: <a href="https://github.com/Jessie-BP/fintech-535/blob/main/scripts/nvda_vrp.py">nvda_vrp.py</a>, data: <a href="vrp.json">vrp.json</a>.</p>
-    </details>
+  <section class="section">
+    <h2>1. One-sentence thesis</h2>
+    <p>During NVDA uptrends outside earnings windows, weekly out-of-the-money calls tend to price in more upside than the stock delivers, so selling them against a deep-in-the-money LEAP can improve risk-adjusted returns versus owning the same LEAP alone, after costs.</p>
   </section>
 
-  <section class="section" id="leap"><h2>Position and time horizon</h2>
-    <p>In an uptrend, buy one NVDA call expiring in 9–15 months with delta near 0.75. Sell one higher-strike NVDA call per LEAP, normally targeting 0.25–0.30 delta and 5–9 calendar days to expiry. Skip a short call whose holding period spans scheduled earnings. If the 20-day average falls to or below the 50-day average, close the short call before or together with the LEAP. Review the LEAP for a roll when it has fewer than 90 days to expiry.</p>
-    <p>Plan for roughly one week per short call and several weeks to months per LEAP position, depending on the trend. I expect the opportunity to recur over the next 12–24 months and will review it quarterly. If the short call is assigned, buy shares to cover the resulting short stock and evaluate selling the LEAP to preserve its remaining time value.</p>
+  <section class="section">
+    <h2>2. Time-horizon estimate</h2>
+    <p>I expect the opportunity to recur for 12–24 months. Each short call lasts about one week. I expect to hold the LEAP for several weeks to months while the 20-day moving average stays above the 50-day average.</p>
   </section>
 
-  <section class="section"><h2>Five-session NVDA returns</h2>
-    <p>The five-session return chart shows both risks. Large rallies can make the short call expensive to close, and large drops can overwhelm its credit through losses on the LEAP. The ±10% lines mark stock moves. Actual short strikes vary by chain, delta and expiry.</p>
-    <div class="legend"><span><i class="dot" style="background:var(--mint)"></i>Uptrend</span><span><i class="dot" style="background:var(--amber)"></i>Other sessions</span><span><i class="key" style="background:var(--red)"></i>±10% return</span></div>
-    <div class="chartbox" id="tailchart"><p class="muted">Loading daily NVDA closes…</p></div>
+  <section class="section">
+    <h2>3. Tracker definition and chart</h2>
+    <p>Each night, the tracker refreshes from LSEG. It compares NVDA’s 30-day at-the-money implied volatility with annualized realized volatility over the next five trading sessions.</p>
+    <p class="small" id="updated">Loading nightly tracker…</p>
+    <div class="legend"><span><i class="key" style="background:var(--mint)"></i>30-day implied vol</span><span><i class="key" style="background:#e8f4f1"></i>Next 5 sessions’ realized vol</span><span><i class="key" style="background:repeating-linear-gradient(90deg,#93aaa9 0 4px,transparent 4px 7px)"></i>Trailing 21-session realized vol</span><span><i class="swatch" style="background:rgba(64,224,189,.13)"></i>Uptrend (20-day MA &gt; 50-day MA)</span></div>
+    <div class="chartbox" id="volchart"><p class="small">Loading chart…</p></div>
+    <p id="tracker-result"></p>
+    <p class="small">Solid lines use 10-session averages. The dashed line covers dates with pending forward outcomes. This proxy includes earnings and overlapping windows. I chose five sessions after reviewing the 21-session comparison.</p>
   </section>
 
-  <section class="section"><h2>What would make me wrong</h2>
-    <div class="grid">
-      <div class="rule"><strong>The volatility gap disappears</strong><p>The last 60 resolved uptrend observations have an average IV−RV gap at or below zero, or IV exceeds RV less than 60% of the time.</p><span class="pill na" id="w1">—</span><p class="small" id="w1-note"></p></div>
-      <div class="rule"><strong>The trend filter loses its value</strong><p>Among the last 250 resolved observations, the mean IV−RV gap in uptrends falls to or below the mean in other sessions. Evaluate once the window contains at least 20 observations in each regime.</p><span class="pill na" id="w2">—</span><p class="small" id="w2-note"></p></div>
-      <div class="rule"><strong>The short calls fail to add value</strong><p>After at least 26 completed weekly short-call cycles, reject the thesis if the PMCC has an equal or lower weekly Sharpe ratio than the same trend-gated LEAP held alone. Use identical LEAP fills and a daily marked-to-market portfolio with equal starting capital. Include spreads, commissions, buybacks and any assignment costs.</p><span class="pill na">Awaiting NVDA options backtest</span></div>
-    </div>
+  <section class="section">
+    <h2>4. Wrong-if conditions</h2>
+    <ol class="conditions">
+      <li>Over the last 60 resolved uptrend sessions, mean IV minus realized volatility is zero or lower, or IV is higher in fewer than 60% of sessions. <span class="pill na" id="w1">—</span></li>
+      <li>Over the last 250 resolved sessions, the average spread in uptrends is no larger than in other sessions, with at least 20 observations in each group. <span class="pill na" id="w2">—</span></li>
+      <li>After 26 completed weekly call cycles, the PMCC’s after-cost weekly Sharpe ratio is no higher than that of holding the same trend-filtered LEAP alone. <span class="pill na">Backtest pending</span></li>
+    </ol>
   </section>
 
-  <section class="section"><h2>Rough alpha and costs</h2>
-    <p id="alpha">Loading the modeled short-call premium…</p>
-    <p class="small" id="leap-basis"></p>
-    <p>A weekly model comparison values the same short strike first with the uptrend sample’s mean implied volatility and then with its mean forward realized volatility. The difference is a rough estimate of the value of the short-call overlay. The two portfolios in the strategy test hold the same LEAP, so its theta and trading costs enter both portfolios. The LEAP still contributes directional risk and sensitivity to long-dated implied volatility to the PMCC’s total P&amp;L.</p>
-    <p class="small">Both volatility inputs are historical averages, and the implied input comes from near-30-day ATM options. This model uses a 4% illustrative rate, zero dividends and no volatility skew. Actual weekly bid and ask quotes, long-dated quotes and assignment outcomes are needed for the NVDA backtest. <a href="../pmcc/">AAPL PMCC pilot</a></p>
+  <section class="section">
+    <h2>5. Rough alpha and costs</h2>
+    <p id="alpha">Loading estimate…</p>
+    <p class="small">The model reprices the same hypothetical call using the uptrend sample’s mean implied and realized volatility. Actual weekly fills, buybacks and assignment costs still need to be tested.</p>
   </section>
 
-  <section class="section"><h2>Macro environment</h2>
-    <p>Demand for near-term upside exposure may keep weekly NVDA call prices rich during orderly rallies. Stronger AI spending expectations can support the LEAP, while a surprise rally can make the short call costly to close. A tech selloff can drive losses on the LEAP even if the short call expires worthless. Higher rates can pressure growth-stock valuations, and a drop in long-dated implied volatility can reduce the LEAP’s value. Earnings can move the stock through the short strike in a single session, so the research rules skip short calls that span a scheduled release. Holding a LEAP through the release still leaves exposure to the earnings move and changes in long-dated implied volatility. <a href="https://www.optionseducation.org/news/september-webinar-key-takeaways-what-are-calendar-diagonal-spreads">OIC on diagonal spreads</a></p>
+  <section class="section">
+    <h2>6. Macro environment</h2>
+    <p>Demand for near-term upside may keep NVDA call premiums high during orderly rallies. A tech selloff or higher Fed rates can pressure the LEAP, while an AI-driven rally can make the short call costly to buy back. Skip weekly calls that span scheduled earnings.</p>
   </section>
 
-  <p class="small"><a href="https://github.com/Jessie-BP/fintech-535/blob/main/scripts/nvda_vrp.py">Tracker code</a> · <a href="https://github.com/Jessie-BP/fintech-535/actions/workflows/nvda-orders.yml">Nightly refresh runs</a> · <a href="https://peachyhabanero.com/designing-a-thesis.html">Course guide</a></p>
+  <p class="small"><a href="https://github.com/Jessie-BP/fintech-535/actions/workflows/nvda-orders.yml">Nightly refresh</a> · <a href="vrp.json">Tracker data</a> · <a href="https://peachyhabanero.com/designing-a-thesis.html">Course guide</a></p>
 </div>
 <script>
 (function(){
@@ -120,24 +104,11 @@
     svg.addEventListener('mouseleave',()=>{tip.style.display='none';vx.setAttribute('visibility','hidden')});
   }
 
-  function spreadChart(rows){
-    const W=960,H=230,L=48,R=16,T=12,B=34,pw=W-L-R,ph=H-T-B;
-    const sp=rows.map(r=>r.iv!=null&&r.rvf!=null?r.iv-r.rvf:null),v=sp.filter(s=>s!=null);
-    const hi=Math.ceil(Math.max(20,...v)/20)*20,lo=Math.floor(Math.min(-20,...v)/20)*20;
-    const x=i=>L+i/(rows.length-1)*pw,y=s=>T+(hi-s)/(hi-lo)*ph,bw=Math.max(1,pw/rows.length-.6);
-    let g='';for(let t=lo;t<=hi;t+=20){g+=`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="${t===0?C.muted:C.grid}"/><text x="${L-8}" y="${y(t)+4}" text-anchor="end" fill="${C.muted}" font-size="12">${t>0?'+':''}${t}</text>`}
-    g+=ticks(rows,x,H);
-    sp.forEach((s,i)=>{if(s==null)return;const y0=y(0),y1=y(s);g+=`<rect x="${(x(i)-bw/2).toFixed(1)}" y="${Math.min(y0,y1).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1,Math.abs(y1-y0)).toFixed(1)}" fill="${rows[i].trend==='up'?C.mint:C.amber}"><title>${rows[i].d} · ${pts(s)} · ${rows[i].trend==='up'?'uptrend':'other sessions'}</title></rect>`});
-    $('spreadchart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Implied minus realized volatility by day, colored by trend regime">${g}</svg>`;
-  }
-
   function wrongIf(done){
     const up=done.filter(r=>r.trend==='up').slice(-60),s1=stats(up);
     const p1=$('w1');if(s1.n<60){p1.className='pill na';p1.textContent='Too few sessions'}else{const bad=s1.mean<=0||s1.hit<.6;p1.className='pill '+(bad?'bad':'ok');p1.textContent=bad?'Triggered':'Holding'}
-    set('w1-note',s1.n?`Now: ${pts(s1.mean)} mean, ${pct(s1.hit)} hit rate over ${s1.n} sessions.`:'');
     const w=done.slice(-250),a=stats(w.filter(r=>r.trend==='up')),b=stats(w.filter(r=>r.trend==='down'));
     const p2=$('w2');if(w.length<250||a.n<20||b.n<20){p2.className='pill na';p2.textContent='Too few sessions'}else{const bad=a.mean<=b.mean;p2.className='pill '+(bad?'bad':'ok');p2.textContent=bad?'Triggered':'Holding'}
-    set('w2-note',a.n&&b.n?`Now: uptrend ${pts(a.mean)} vs other sessions ${pts(b.mean)} (${a.n} / ${b.n} sessions).`:'');
   }
 
   // Black–Scholes with no dividends. Normal CDF via Abramowitz–Stegun.
@@ -159,51 +130,26 @@
     const credit=100*callPrice(spot,strike,iv,years,rate);
     const gross=credit-100*callPrice(spot,strike,rv,years,rate);
     const costs=100*.10+2*.65;
-    set('alpha',`Using the ${latest.d} close and a theoretical 0.30-delta, seven-day call, the modeled opening credit is ${money(credit)} per contract. Repricing the same strike at the sample’s average realized volatility gives a gross difference of ${money(gross)}, or ${money(gross-costs)} after an assumed $11.30 round trip ($0.10 bid–ask spread and $0.65 commission each way). These amounts estimate the weekly overlay before realized buyback and assignment outcomes.`);
-    set('leap-basis',`Model inputs · NVDA $${spot.toFixed(2)} · theoretical strike $${strike.toFixed(2)} · uptrend IV ${uptrend.iv.toFixed(1)}% · forward realized volatility ${uptrend.rv.toFixed(1)}%`);
+    set('alpha',`A modeled seven-day, 0.30-delta call has an estimated ${money(gross)} gross edge per contract, or ${money(gross-costs)} after an assumed $11.30 round trip ($0.10 bid–ask spread plus two $0.65 commissions).`);
   }
 
   fetch('vrp.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(d=>{
     const rows=d.series,done=rows.filter(r=>r.iv!=null&&r.rvf!=null);
     const latest=rows.at(-1),lastIv=rows.findLast(r=>r.iv!=null);
-    set('updated',`Data through ${d.as_of} · ${latest.trend==='up'?'uptrend':'outside uptrend'}${lastIv?` · latest IV ${lastIv.iv.toFixed(1)}% (${lastIv.d})`:''}`);
-    volChart(rows);spreadChart(rows);wrongIf(done);tailChart(rows);
+    set('updated',`Data through ${d.as_of} · latest IV ${lastIv?.iv.toFixed(1) ?? '—'}% (${lastIv?.d ?? '—'})`);
+    volChart(rows);
+    wrongIf(done);
     const uptrend=stats(done.filter(r=>r.trend==='up'));
-    const other=stats(done.filter(r=>r.trend==='down'));
-    for(const [prefix,group] of [['up',uptrend],['down',other]]){
-      set(prefix+'-hit',group.n?pct(group.hit):'—');
-      set(prefix+'-hit-n',`of ${group.n} resolved sessions`);
-      set(prefix+'-spread',group.n?pts(group.mean):'—');
-      if(group.n)set(prefix+'-spread-n',`IV ${group.iv.toFixed(1)}% vs RV ${group.rv.toFixed(1)}%`);
+    if(uptrend.n){
+      set('tracker-result',`Uptrend sample · mean gap ${pts(uptrend.mean)} · IV exceeded realized volatility on ${pct(uptrend.hit)} of ${uptrend.n} resolved sessions.`);
     }
-    const blank=rows.filter(r=>r.iv==null).length,w21=d.summary_21d;
-    if(w21?.trend_up.n){
-      set('window-note',`The five-session window approximates a weekly call’s life. I chose it after examining the 21-session comparison, where the uptrend gap averaged ${pts(w21.trend_up.mean_spread)}. Weekly OTM and LEAP quotes are needed to test the two actual legs.`);
-    }
-    set('tracker-note',`${rows[0].d} to ${d.as_of} · ${done.length} of ${rows.length} sessions have both implied volatility and a completed five-session outcome. ${blank} sessions are missing an implied-volatility quote. Outcomes overlap. The nightly GitHub Action schedules the LSEG refresh.`);
     showAlpha(latest,uptrend);
   }).catch(e=>{
     set('updated','Tracker unavailable');
     set('volchart','Could not load tracker: '+e.message);
-    set('tailchart','Could not load daily NVDA closes.');
     set('alpha','Model estimate unavailable.');
   });
 
-  function tailChart(series){
-    const rows=series.slice(0,-5).map((start,i)=>({
-      d:start.d,r:series[i+5].c/start.c-1,up:start.trend==='up'
-    }));
-    if(rows.length<2){
-      set('tailchart','Waiting for five-session outcomes.');
-      return;
-    }
-    const W=960,H=300,L=48,R=16,T=14,B=36,pw=W-L-R,ph=H-T-B,lo=Math.floor(Math.min(-.16,...rows.map(x=>x.r))/.05)*.05,hi=Math.ceil(Math.max(.16,...rows.map(x=>x.r))/.05)*.05;
-    const x=i=>L+i/(rows.length-1)*pw,y=v=>T+(hi-v)/(hi-lo)*ph;
-    let g='';for(let v=Math.ceil(lo/.05)*.05;v<=hi+1e-4;v+=.05){const yy=y(v),ten=Math.abs(Math.abs(v)-.1)<.001;g+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="${ten?C.red:C.grid}" stroke-width="${ten?2:1}"/><text x="${L-8}" y="${yy+4}" text-anchor="end" fill="${C.muted}" font-size="12">${Math.round(v*100)}%</text>`}
-    g+=ticks(rows,x,H);
-    rows.forEach((r,i)=>{g+=`<circle cx="${x(i).toFixed(1)}" cy="${y(r.r).toFixed(1)}" r="3.3" fill="${r.up?C.mint:C.amber}" opacity=".85"><title>${r.d} · ${r.up?'uptrend':'other sessions'} · next 5 sessions ${(r.r*100).toFixed(2)}%</title></circle>`});
-    $('tailchart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Five-session NVDA return by starting trend regime">${g}</svg>`;
-  }
 })();
 </script>
 </body>
