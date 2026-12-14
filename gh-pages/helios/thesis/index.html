@@ -6,15 +6,15 @@
   <title>NVDA Poor Man’s Covered Call | Investment Thesis</title>
   <link rel="canonical" href="https://jessie-bp.github.io/fintech-535/thesis/">
   <style>
-    :root{color-scheme:dark;--bg:#08111a;--panel:#101f2a;--line:#25404a;--text:#e8f4f1;--soft:#c7d8d5;--muted:#93aaa9;--mint:#40e0bd;--amber:#f5ba5c;--red:#ff7790}
-    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,sans-serif}a{color:var(--mint)}
+    :root{color-scheme:light;--bg:#fff;--panel:#fff;--line:#d9e2e7;--text:#152330;--soft:#344454;--muted:#526474;--teal:#08766b;--red:#a42c48;--uptrend:#e2f3ec}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,sans-serif}a{color:var(--teal)}
     .wrap{max-width:1050px;margin:auto;padding:24px}.nav{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:16px}.brand{font-size:13px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}.navlinks{display:flex;gap:17px;font-size:14px;flex-wrap:wrap}
     .hero{padding:30px 0 8px}h1{font-size:clamp(35px,6vw,59px);line-height:1.06;letter-spacing:-.055em;margin:12px 0 18px}h2{font-size:22px;line-height:1.25;margin:0 0 10px}
     .section{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:21px 25px;margin:14px 0}.section p{color:var(--soft);margin:6px 0 0}.small{color:var(--muted);font-size:13px}
     .conditions{margin:0;padding-left:22px;color:var(--soft)}.conditions li+li{margin-top:8px}
-    .pill{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:99px;padding:2px 9px;margin-left:4px;border:1px solid}.pill.ok{color:var(--mint);border-color:var(--mint)}.pill.bad{color:var(--red);border-color:var(--red)}.pill.na{color:var(--muted);border-color:var(--line)}
+    .pill{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:99px;padding:2px 9px;margin-left:4px;border:1px solid}.pill.ok{color:var(--teal);border-color:var(--teal)}.pill.bad{color:var(--red);border-color:var(--red)}.pill.na{color:var(--muted);border-color:var(--line)}
     .chartbox{overflow-x:auto;position:relative}.chartbox svg{display:block;width:100%;min-width:660px;height:auto}.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:12px 0}.key{display:inline-block;width:16px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}.swatch{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
-    .tip{position:absolute;pointer-events:none;background:#07141b;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.45;color:var(--soft);white-space:nowrap;display:none;z-index:2}.tip b{color:var(--text)}
+    .tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.45;color:var(--soft);white-space:nowrap;display:none;z-index:2}.tip b{color:var(--text)}
     @media(max-width:720px){.wrap{padding:16px}.hero{padding:20px 0 4px}.section{padding:17px 16px}}
   </style>
 </head>
@@ -40,7 +40,7 @@
     <h2>3. Tracker definition and chart</h2>
     <p>Each night, the tracker refreshes from LSEG. It compares NVDA’s 30-day at-the-money implied volatility with annualized realized volatility over the next five trading sessions.</p>
     <p class="small" id="updated">Loading nightly tracker…</p>
-    <div class="legend"><span><i class="key" style="background:var(--mint)"></i>30-day implied vol</span><span><i class="key" style="background:#e8f4f1"></i>Next 5 sessions’ realized vol</span><span><i class="key" style="background:repeating-linear-gradient(90deg,#93aaa9 0 4px,transparent 4px 7px)"></i>Trailing 21-session realized vol</span><span><i class="swatch" style="background:rgba(64,224,189,.13)"></i>Uptrend (20-day MA &gt; 50-day MA)</span></div>
+    <div class="legend"><span><i class="key" style="background:var(--teal)"></i>30-day implied vol</span><span><i class="key" style="background:var(--text)"></i>Next 5 sessions’ realized vol</span><span><i class="key" style="background:repeating-linear-gradient(90deg,var(--muted) 0 4px,transparent 4px 7px)"></i>Trailing 21-session realized vol</span><span><i class="swatch" style="background:var(--uptrend)"></i>Uptrend (20-day MA &gt; 50-day MA)</span></div>
     <div class="chartbox" id="volchart"><p class="small">Loading chart…</p></div>
     <p id="tracker-result"></p>
     <p class="small">Solid lines use 10-session averages. The dashed line covers dates with pending forward outcomes. This proxy includes earnings and overlapping windows. I chose five sessions after reviewing the 21-session comparison.</p>
@@ -72,11 +72,10 @@
 (function(){
   const $=id=>document.getElementById(id),set=(id,s)=>{const e=$(id);if(e)e.textContent=s};
   const pct=n=>(100*n).toFixed(1)+'%',pts=n=>(n>=0?'+':'')+n.toFixed(1)+' pts',money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(n);
-  const C={mint:'#40e0bd',amber:'#f5ba5c',red:'#ff7790',grid:'#25404a',muted:'#93aaa9',text:'#e8f4f1'};
   const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
   function stats(rs){const sp=rs.map(r=>r.iv-r.rvf);return rs.length?{n:rs.length,mean:mean(sp),hit:sp.filter(x=>x>0).length/sp.length,iv:mean(rs.map(r=>r.iv)),rv:mean(rs.map(r=>r.rvf))}:{n:0}}
-  function ticks(rows,x,H){let g='',last='';const step=Math.max(1,Math.floor(rows.length/7));for(let i=0;i<rows.length;i+=step){const m=rows[i].d.slice(0,7);if(m===last)continue;last=m;g+=`<text x="${x(i)}" y="${H-10}" text-anchor="middle" fill="${C.muted}" font-size="12">${m}</text>`}return g}
-  function bands(rows,x,T,ph){let g='',s=null;rows.forEach((r,i)=>{const on=r.trend==='up';if(on&&s===null)s=i;if((!on||i===rows.length-1)&&s!==null){const e=on?i:i-1;g+=`<rect x="${x(s)-1}" y="${T}" width="${Math.max(2,x(e)-x(s)+2)}" height="${ph}" fill="rgba(64,224,189,.13)"/>`;s=null}});return g}
+  function ticks(rows,x,H){let g='',last='';const step=Math.max(1,Math.floor(rows.length/7));for(let i=0;i<rows.length;i+=step){const m=rows[i].d.slice(0,7);if(m===last)continue;last=m;g+=`<text x="${x(i)}" y="${H-10}" text-anchor="middle" fill="var(--muted)" font-size="12">${m}</text>`}return g}
+  function bands(rows,x,T,ph){let g='',s=null;rows.forEach((r,i)=>{const on=r.trend==='up';if(on&&s===null)s=i;if((!on||i===rows.length-1)&&s!==null){const e=on?i:i-1;g+=`<rect x="${x(s)-1}" y="${T}" width="${Math.max(2,x(e)-x(s)+2)}" height="${ph}" fill="var(--uptrend)"/>`;s=null}});return g}
   function path(rows,x,y,key){let d='',pen=false;rows.forEach((r,i)=>{const v=r[key];if(v==null){pen=false;return}d+=(pen?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1);pen=true});return d}
 
   function volChart(rows){
@@ -84,16 +83,16 @@
     const vals=rows.flatMap(r=>[r.iv,r.rvf,r.rv]).filter(v=>v!=null);const hi=Math.ceil(Math.max(20,...vals)/20)*20;
     const x=i=>L+i/(rows.length-1)*pw,y=v=>T+(hi-v)/hi*ph;
     let g=bands(rows,x,T,ph);
-    for(let v=0;v<=hi;v+=20){g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${C.grid}"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" fill="${C.muted}" font-size="12">${v}%</text>`}
+    for(let v=0;v<=hi;v+=20){g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" fill="var(--muted)" font-size="12">${v}%</text>`}
     g+=ticks(rows,x,H);
     const lastF=rows.map(r=>r.rvf!=null).lastIndexOf(true);
     const trail=rows.map((r,i)=>i>=lastF?r:{...r,rv:null});
-    g+=`<path d="${path(trail,x,y,'rv')}" fill="none" stroke="${C.muted}" stroke-width="2" stroke-dasharray="4 3"/>`;
+    g+=`<path d="${path(trail,x,y,'rv')}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="4 3"/>`;
     // Daily 5-session realized vol is noisy: draw 10-session averages, keep raw values in the tooltip.
     const sm=key=>rows.map((r,i)=>{const w=rows.slice(Math.max(0,i-9),i+1).map(z=>z[key]).filter(v=>v!=null);return{[key]:r[key]==null||w.length<5?null:mean(w)}});
-    g+=`<path d="${path(sm('rvf'),x,y,'rvf')}" fill="none" stroke="${C.text}" stroke-width="2"/>`;
-    g+=`<path d="${path(sm('iv'),x,y,'iv')}" fill="none" stroke="${C.mint}" stroke-width="2"/>`;
-    g+=`<line id="vx" y1="${T}" y2="${T+ph}" stroke="${C.muted}" stroke-width="1" visibility="hidden"/>`;
+    g+=`<path d="${path(sm('rvf'),x,y,'rvf')}" fill="none" stroke="var(--text)" stroke-width="2"/>`;
+    g+=`<path d="${path(sm('iv'),x,y,'iv')}" fill="none" stroke="var(--teal)" stroke-width="2"/>`;
+    g+=`<line id="vx" y1="${T}" y2="${T+ph}" stroke="var(--muted)" stroke-width="1" visibility="hidden"/>`;
     const box=$('volchart');box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="NVDA 30-day implied volatility versus realized volatility over the following 5 sessions">${g}<rect x="${L}" y="${T}" width="${pw}" height="${ph}" fill="transparent" id="vhit"/></svg><div class="tip" id="vtip"></div>`;
     const svg=box.querySelector('svg'),tip=$('vtip'),vx=$('vx');
     svg.addEventListener('mousemove',ev=>{const p=svg.getBoundingClientRect(),sx=(ev.clientX-p.left)/p.width*W;const i=Math.max(0,Math.min(rows.length-1,Math.round((sx-L)/pw*(rows.length-1))));const r=rows[i];
