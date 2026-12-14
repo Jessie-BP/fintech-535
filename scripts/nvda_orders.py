@@ -1,11 +1,20 @@
 #!/usr/bin/env python3
-"""Trend-filtered NVDA wheel: LSEG closes + Sanji's book -> next-session Sanji orders.
+"""Trend-filtered NVDA PMCC: LSEG closes + Sanji's book -> next-session Sanji orders.
 
-The 20/50-day moving average decides direction. The book decides the wheel step:
-  flat, trend up        -> sell 1 cash-secured put   (SHT put 5DTE+ otm:1)
-  long 100s, trend up   -> sell covered calls        (SHT call 5DTE+ otm:1)
-  long shares, trend down -> sell the shares         (SEL underlying)
-  any short option open -> wait for expiry or assignment (Sanji applies both)
+Poor man's covered call: a deep in-the-money LEAP stands in for the shares and
+weekly out-of-the-money calls are written against it. The 20/50-day moving
+average decides whether to be in the position at all:
+  trend up, no LEAP            -> BUY 1 call  270DTE+ pct:-N  (about 0.75 delta)
+  trend up, LEAP, no short     -> SHT calls   5DTE+   pct:+N  (about 0.30 delta)
+                                  skipped when an earnings date falls in the week
+  trend up, LEAP < 90 days     -> SEL it and BUY a new LEAP (only with no short open)
+  short call open              -> wait for expiry or assignment (Sanji applies both)
+  trend down                   -> BTC the short call, SEL the LEAP
+  short shares from assignment -> BTC them; the LEAP stays
+
+Sanji cannot resolve delta: or mid tokens yet (no chain snapshot in Robin), so the
+target deltas are turned into pct: strikes with Black-Scholes at the latest 30-day
+implied volatility from the thesis tracker, and every order is a market order.
 """
 
 from __future__ import annotations
@@ -21,8 +30,18 @@ ROOT = Path(__file__).resolve().parent.parent
 CONID = 4815747  # NVDA common stock, NASDAQ, USD
 RIC = "NVDA.O"
 MULTIPLIER = 100
-EXPIRY = "5DTE+"   # listed expiry nearest 5 calendar days out, at least 5 days left
-STRIKE = "otm:1"   # one listed strike out of the money from ATM at the open
+SHORT_EXPIRY = "5DTE+"   # weekly call: listed expiry nearest 5 calendar days out
+LEAP_EXPIRY = "270DTE+"  # LEAP: listed expiry nearest 270 days out, at least 270 left
+LEAP_DELTA, SHORT_DELTA = 0.75, 0.30
+LEAP_YEARS, SHORT_YEARS = 0.8, 7 / 365  # time to expiry used to turn delta into pct:
+ROLL_DAYS = 90           # roll the LEAP when fewer calendar days than this remain
+RATE = 0.04
+DEFAULT_IV = 0.55        # used only if the tracker has no implied vol yet
+VRP_PATH = ROOT / "gh-pages" / "helios" / "thesis" / "vrp.json"
+# Announced NVDA earnings dates (YYYY-MM-DD). No weekly call is written when one of
+# these falls between the session and seven days later. Add each date when NVDA
+# announces it; with no upcoming date here the earnings filter cannot act.
+EARNINGS_DATES: list[str] = []
 HISTORY_DAYS = 420  # calendar days pulled; enough for ~250 sessions with a 50-day mean
 CHART_SESSIONS = 250
 
@@ -100,13 +119,17 @@ def _entries(book: object) -> list[dict]:
 
 
 def book_state(book: object) -> dict:
-    """NVDA shares and option positions from Sanji's book.
+    """NVDA shares and option legs from Sanji's book.
 
     Sanji has not published the positions.json shape yet, so this accepts the
     common ones and fails loudly on anything it cannot read. Short positions may
-    be negative quantities or carry side/action "short"/"SHT".
+    be negative quantities or carry side/action "short"/"SHT". Option legs keep
+    their expiry and strike when the book has them, so they can be closed by name.
+    Short shares are allowed: a short call assigned against a LEAP leaves the book
+    short 100 shares.
     """
-    state = {"shares": 0, "short_puts": 0, "short_calls": 0, "long_options": 0, "cash": None}
+    state = {"shares": 0, "short_puts": 0, "short_calls": 0, "long_options": 0,
+             "long_calls": 0, "long_puts": 0, "cash": None, "legs": []}
     if isinstance(book, dict):
         cash = book.get("cash")
         if isinstance(cash, (int, float)) and not isinstance(cash, bool):
@@ -126,10 +149,11 @@ def book_state(book: object) -> dict:
                 state[f"short_{contract}s"] += -qty
             else:
                 state["long_options"] += qty
+                state[f"long_{contract}s"] += qty
+            state["legs"].append({"contract": contract, "qty": qty,
+                                  "expiry": item.get("expiry"), "strike": item.get("strike")})
         else:
             raise ValueError(f"Unknown contract type: {contract}")
-    if state["shares"] < 0:
-        raise ValueError("This strategy never shorts NVDA shares")
     return state
 
 
@@ -179,41 +203,134 @@ def latest_session(now: datetime) -> date:
     return done.index[-1].date()
 
 
-def wheel_orders(state: dict, bullish: bool, close: float, session: date) -> tuple[list[dict], str]:
-    """Pick the wheel step for tomorrow. Returns (orders, reason)."""
-    day = session.isoformat()
+def _ncdf(x: float) -> float:
+    return 0.5 * (1 + math.erf(x / math.sqrt(2)))
 
-    def order(kind: str, action: str, qty: int, contract: str) -> dict:
-        o = {"id": f"nvda-{kind}-{day}", "for": day, "order_type": "mkt", "action": action,
-             "qty": qty, "underlying": CONID, "contract": contract}
+
+def _ninv(p: float) -> float:
+    lo, hi = -10.0, 10.0
+    for _ in range(100):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if _ncdf(mid) < p else (lo, mid)
+    return (lo + hi) / 2
+
+
+def delta_to_pct(delta: float, iv: float, years: float, rate: float = RATE) -> int:
+    """Call strike with the given delta, as a whole-percent offset from the open.
+
+    Black-Scholes: N(d1) = delta  =>  K = S * exp(-(d1*s*sqrt(T) - (r + s^2/2)*T)).
+    """
+    d1 = _ninv(delta)
+    ratio = math.exp(-(d1 * iv * math.sqrt(years) - (rate + iv * iv / 2) * years))
+    return round((ratio - 1) * 100)
+
+
+def latest_iv(path: Path = VRP_PATH) -> tuple[float, str]:
+    """Most recent 30-day ATM implied vol from the thesis tracker, as a decimal."""
+    try:
+        rows = json.loads(path.read_text())["series"]
+        row = next(r for r in reversed(rows) if r.get("iv") is not None)
+        return float(row["iv"]) / 100, f"tracker IV {row['iv']:.1f}% ({row['d']})"
+    except (OSError, ValueError, KeyError, StopIteration, TypeError):
+        return DEFAULT_IV, f"no tracker IV, default {DEFAULT_IV:.0%}"
+
+
+def earnings_in_week(session: date, dates: list[str] | None = None) -> str | None:
+    for d in EARNINGS_DATES if dates is None else dates:
+        day = date.fromisoformat(d)
+        if session <= day <= session + timedelta(days=7):
+            return d
+    return None
+
+
+def _pct_token(pct: int) -> str:
+    return f"pct:{pct}"
+
+
+def pmcc_orders(state: dict, bullish: bool, close: float, session: date,
+                iv: float = DEFAULT_IV, earnings: list[str] | None = None) -> tuple[list[dict], str]:
+    """Pick tomorrow's PMCC step. Returns (orders, reason)."""
+    day = session.isoformat()
+    orders: list[dict] = []
+    reasons: list[str] = []
+
+    def order(kind: str, action: str, qty: int, contract: str,
+              expiry: str | None = None, strike: object = None) -> dict:
+        n = sum(1 for o in orders if o["id"].startswith(f"nvda-{kind}-"))
+        o = {"id": f"nvda-{kind}-{day}" + (f"-{n + 1}" if n else ""), "for": day,
+             "order_type": "mkt", "action": action, "qty": qty, "underlying": CONID,
+             "contract": contract}
         if contract != "underlying":
-            o.update(expiry=EXPIRY, strike=STRIKE)
+            o.update(expiry=expiry, strike=strike)
         o["ref"] = "open"
+        orders.append(o)
         return o
 
+    def named(leg: dict) -> bool:
+        return leg["expiry"] is not None and leg["strike"] is not None
+
+    if state["short_puts"] or state["long_puts"]:
+        return [], "The book holds NVDA puts this strategy did not open. No new orders."
+
     shares = state["shares"]
-    if state["short_puts"] or state["short_calls"]:
-        return [], "A short option is open. Wait for it to expire or be assigned."
-    if state["long_options"]:
-        return [], "The book holds long NVDA options this strategy did not open. No new orders."
+    if shares < 0:
+        order("cover", "BTC", -shares, "underlying")
+        reasons.append(f"Short call was assigned. Buy back {-shares} shares; the LEAP stays.")
+    elif shares > 0:
+        order("shares-exit", "SEL", shares, "underlying")
+        reasons.append(f"Sell {shares} NVDA shares; this strategy holds the LEAP instead.")
+
+    calls = [leg for leg in state["legs"] if leg["contract"] == "call"]
+    shorts = [leg for leg in calls if leg["qty"] < 0]
+    longs = [leg for leg in calls if leg["qty"] > 0]
+
     if not bullish:
-        if shares:
-            return [order("exit", "SEL", shares, "underlying")], "Trend is down. Sell the shares."
-        return [], "Trend is down and the book is flat. Stay out."
-    orders, reasons = [], []
-    if shares % MULTIPLIER:
-        orders.append(order("odd-lot", "SEL", shares % MULTIPLIER, "underlying"))
-        reasons.append(f"Sell {shares % MULTIPLIER} odd-lot share(s); calls cover 100 at a time.")
-    if shares >= MULTIPLIER:
-        orders.append(order("cc", "SHT", shares // MULTIPLIER, "call"))
-        reasons.append("Trend is up and the book is long shares. Write covered calls.")
+        if not calls:
+            reasons.append("Trend is down and no LEAP is held. Stay out.")
+            return orders, " ".join(reasons)
+        missing = [leg for leg in calls if not named(leg)]
+        if missing:
+            reasons.append("Trend is down, but the book does not give expiry and strike for every "
+                           "call, so they cannot be closed by name. Close them by hand.")
+            return orders, " ".join(reasons)
+        for leg in shorts:
+            order("btc", "BTC", -leg["qty"], "call", str(leg["expiry"]), leg["strike"])
+        for leg in longs:
+            order("leap-exit", "SEL", leg["qty"], "call", str(leg["expiry"]), leg["strike"])
+        reasons.append("Trend is down. Buy back the short call and sell the LEAP.")
         return orders, " ".join(reasons)
-    need = close * MULTIPLIER
-    if state["cash"] is not None and state["cash"] < need:
-        reasons.append(f"Trend is up, but cash ${state['cash']:,.0f} does not secure a put (about ${need:,.0f}).")
+
+    leap_pct = delta_to_pct(LEAP_DELTA, iv, LEAP_YEARS)
+    short_pct = delta_to_pct(SHORT_DELTA, iv, SHORT_YEARS)
+    leaps = state["long_calls"]
+
+    if not leaps:
+        order("leap", "BUY", 1, "call", LEAP_EXPIRY, _pct_token(leap_pct))
+        reasons.append(f"Trend is up and no LEAP is held. Buy one {LEAP_EXPIRY} call at {_pct_token(leap_pct)} "
+                       f"(about {LEAP_DELTA:.2f} delta).")
         return orders, " ".join(reasons)
-    orders.append(order("csp", "SHT", 1, "put"))
-    reasons.append("Trend is up and the book is flat. Write a cash-secured put.")
+
+    if state["short_calls"]:
+        reasons.append("Trend is up and a short call is open. Wait for it to expire or be assigned.")
+        return orders, " ".join(reasons)
+
+    expiring = [leg for leg in longs if leg["expiry"] is not None
+                and (date.fromisoformat(str(leg["expiry"])[:10]) - session).days < ROLL_DAYS]
+    if expiring:
+        for leg in expiring:
+            order("leap-roll-out", "SEL", leg["qty"], "call", str(leg["expiry"]), leg["strike"])
+            order("leap-roll-in", "BUY", leg["qty"], "call", LEAP_EXPIRY, _pct_token(leap_pct))
+        reasons.append(f"The LEAP has under {ROLL_DAYS} days left. Roll it to a new {LEAP_EXPIRY} call.")
+        return orders, " ".join(reasons)
+
+    report = earnings_in_week(session, earnings)
+    if report:
+        reasons.append(f"NVDA reports on {report}. No short call this week; keep the LEAP.")
+        return orders, " ".join(reasons)
+
+    order("cc", "SHT", leaps, "call", SHORT_EXPIRY, _pct_token(short_pct))
+    reasons.append(f"Trend is up and the LEAP is held. Write {leaps} weekly call(s) at {_pct_token(short_pct)} "
+                   f"(about {SHORT_DELTA:.2f} delta).")
     return orders, " ".join(reasons)
 
 
@@ -234,9 +351,10 @@ def plan(closes: list[tuple[date, float]], book: object, now: datetime) -> tuple
                         "m20": round(m20, 2), "m50": round(m50, 2)})
     session = next_session(now)
     state = book_state(book)
-    orders, reason = wheel_orders(state, bullish, clean[-1][1], session)
+    iv, iv_note = latest_iv()
+    orders, reason = pmcc_orders(state, bullish, clean[-1][1], session, iv)
     signal = {
-        "strategy": "NVDA wheel with a 20/50-day trend filter",
+        "strategy": "NVDA PMCC (LEAP + weekly calls) with a 20/50-day trend filter",
         "as_of": clean[-1][0].isoformat(),
         "for": session.isoformat(),
         "close": round(clean[-1][1], 2),
@@ -245,6 +363,11 @@ def plan(closes: list[tuple[date, float]], book: object, now: datetime) -> tuple
         "trend": "up" if bullish else "down",
         "book": state,
         "reason": reason,
+        "iv": round(iv * 100, 2),
+        "iv_note": iv_note,
+        "strikes": {"leap": _pct_token(delta_to_pct(LEAP_DELTA, iv, LEAP_YEARS)),
+                    "short": _pct_token(delta_to_pct(SHORT_DELTA, iv, SHORT_YEARS))},
+        "earnings_dates": EARNINGS_DATES,
         "orders": orders,
         "history": history,
     }

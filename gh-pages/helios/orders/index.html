@@ -33,8 +33,8 @@
   <div class="wrap">
     <nav class="nav"><div class="brand">Helios Tape / Orders</div><div class="navlinks"><a href="../">Blotter</a><a href="../thesis/">NVDA PMCC Thesis</a><a href="https://github.com/Jessie-BP/fintech-535">Source</a></div></nav>
 
-    <header class="hero"><div class="eyebrow">FinTech 535 · Nightly Sanji orders</div><h1>A wheel that<br>checks the trend.</h1>
-      <p class="lead">An NVDA options wheel that only sells options while the 20-day average is above the 50-day. A GitHub Action rebuilds the order file every night.</p><span class="pill" id="status">Loading latest signal</span></header>
+    <header class="hero"><div class="eyebrow">FinTech 535 · Nightly Sanji orders</div><h1>A covered call<br>that checks the trend.</h1>
+      <p class="lead">An NVDA poor man’s covered call: a deep in-the-money LEAP in place of the shares, with weekly calls written against it, held only while the 20-day average is above the 50-day. A GitHub Action rebuilds the order file every night.</p><span class="pill" id="status">Loading latest signal</span></header>
 
     <div class="grid">
       <div class="card"><div class="label">Last close</div><div class="value" id="close">—</div></div>
@@ -45,41 +45,39 @@
     </div>
 
     <!-- 1. The signal -->
-    <section class="section"><h2>The signal</h2><p class="sub">Shaded days: 20-day mean above 50-day mean, so the wheel may sell options. Last 250 sessions.</p>
+    <section class="section"><h2>The signal</h2><p class="sub">Shaded days: 20-day mean above 50-day mean, so the strategy may hold the LEAP and write calls. Last 250 sessions.</p>
       <div class="legend" aria-hidden="true"><span><i style="border-color:var(--soft);border-top-width:1.5px"></i>NVDA close</span><span><i style="border-color:var(--s1)"></i>20-day mean</span><span><i style="border-color:var(--s2);border-top-style:dashed"></i>50-day mean</span><span><b></b>Trend up</span></div>
       <div class="chart" id="sig-chart"><div class="tip" id="sig-tip"></div></div>
     </section>
 
-    <!-- 2. The wheel -->
-    <section class="section"><h2>The wheel</h2><p class="sub">Each night the script reads the book, finds the current box, and writes the order on the solid arrow leaving it. Dashed arrows are things Sanji does after the close.</p>
-      <div class="scrollx diagram"><svg viewBox="0 0 760 400" role="img" aria-label="Wheel state diagram: flat, short put, long 100 shares, short call">
+    <!-- 2. The PMCC -->
+    <section class="section"><h2>The position</h2><p class="sub">Each night the script reads the book, finds the current box, and writes the order on the solid arrow leaving it. Dashed arrows are things Sanji does after the close. The target deltas (0.75 for the LEAP, 0.30 for the weekly call) become <code>pct:</code> strikes using the tracker's latest implied volatility.</p>
+      <div class="scrollx diagram"><svg viewBox="0 0 760 400" role="img" aria-label="PMCC state diagram: flat, LEAP held, LEAP plus short call, short shares after assignment">
         <defs>
           <marker id="am" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#40e0bd"/></marker>
           <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#93aaa9"/></marker>
         </defs>
         <!-- our orders: solid mint -->
         <line x1="222" y1="60" x2="536" y2="60" stroke="#40e0bd" stroke-width="2" marker-end="url(#am)"/>
-        <text x="379" y="50" text-anchor="middle">Trend up → <tspan class="c" fill="#40e0bd">SHT put 5DTE+ otm:1</tspan></text>
-        <line x1="536" y1="320" x2="222" y2="320" stroke="#40e0bd" stroke-width="2" marker-end="url(#am)"/>
-        <text x="379" y="310" text-anchor="middle">Trend up → <tspan class="c" fill="#40e0bd">SHT call 5DTE+ otm:1</tspan></text>
-        <line x1="548" y1="292" x2="214" y2="110" stroke="#40e0bd" stroke-width="2" marker-end="url(#am)"/>
-        <rect x="300" y="186" width="160" height="24" rx="5" fill="#101f2a"/>
-        <text x="380" y="203" text-anchor="middle">Trend down → <tspan class="c" fill="#40e0bd">SEL</tspan></text>
+        <text x="379" y="50" text-anchor="middle">Trend up → <tspan class="c" fill="#40e0bd" id="lbl-leap">BUY call 270DTE+ pct:-17</tspan></text>
+        <line x1="536" y1="86" x2="222" y2="86" stroke="#40e0bd" stroke-width="2" marker-end="url(#am)"/>
+        <text x="379" y="106" text-anchor="middle">Trend down → <tspan class="c" fill="#40e0bd">BTC call, SEL LEAP</tspan></text>
+        <line x1="600" y1="108" x2="600" y2="290" stroke="#40e0bd" stroke-width="2" marker-end="url(#am)"/>
+        <text x="590" y="186" text-anchor="end">Trend up, no earnings →</text><text x="590" y="204" text-anchor="end"><tspan class="c" fill="#40e0bd" id="lbl-short">SHT call 5DTE+ pct:5</tspan></text>
+        <line x1="214" y1="292" x2="548" y2="110" stroke="#40e0bd" stroke-width="2" marker-end="url(#am)"/>
+        <rect x="300" y="236" width="150" height="24" rx="5" fill="#101f2a"/>
+        <text x="375" y="253" text-anchor="middle"><tspan class="c" fill="#40e0bd">BTC</tspan> 100 shares</text>
         <!-- Sanji events: dashed grey -->
-        <line x1="536" y1="86" x2="222" y2="86" stroke="#93aaa9" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ag)"/>
-        <text x="379" y="104" text-anchor="middle" class="m">expires worthless: keep premium</text>
-        <line x1="630" y1="106" x2="630" y2="290" stroke="#93aaa9" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ag)"/>
-        <text x="620" y="236" text-anchor="end" class="m">assigned:</text><text x="620" y="252" text-anchor="end" class="m">buy 100 at strike</text>
-        <line x1="222" y1="346" x2="536" y2="346" stroke="#93aaa9" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ag)"/>
-        <text x="379" y="364" text-anchor="middle" class="m">expires worthless: keep shares + premium</text>
-        <line x1="130" y1="294" x2="130" y2="110" stroke="#93aaa9" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ag)"/>
-        <text x="140" y="164" class="m">called away:</text><text x="140" y="180" class="m">sell 100 at strike</text>
+        <line x1="650" y1="290" x2="650" y2="108" stroke="#93aaa9" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ag)"/>
+        <text x="660" y="190" class="m">expires:</text><text x="660" y="206" class="m">keep premium</text>
+        <line x1="536" y1="327" x2="222" y2="327" stroke="#93aaa9" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ag)"/>
+        <text x="379" y="317" text-anchor="middle" class="m">assigned: short 100 at strike</text>
         <!-- states -->
         <g id="st-flat"><rect x="40" y="40" width="180" height="66" rx="10" fill="#0c1923" stroke="#25404a" stroke-width="1.5"/><text x="130" y="68" text-anchor="middle" class="t">Flat</text><text x="130" y="88" text-anchor="middle" class="m">cash only</text></g>
         <text x="130" y="28" text-anchor="middle" class="m">trend down: wait</text>
-        <g id="st-sp"><rect x="540" y="40" width="180" height="66" rx="10" fill="#0c1923" stroke="#25404a" stroke-width="1.5"/><text x="630" y="68" text-anchor="middle" class="t">Short put</text><text x="630" y="88" text-anchor="middle" class="m">wait for expiry</text></g>
-        <g id="st-long"><rect x="540" y="294" width="180" height="66" rx="10" fill="#0c1923" stroke="#25404a" stroke-width="1.5"/><text x="630" y="322" text-anchor="middle" class="t">Long 100 shares</text><text x="630" y="342" text-anchor="middle" class="m">from assignment</text></g>
-        <g id="st-sc"><rect x="40" y="294" width="180" height="66" rx="10" fill="#0c1923" stroke="#25404a" stroke-width="1.5"/><text x="130" y="322" text-anchor="middle" class="t">Short call</text><text x="130" y="342" text-anchor="middle" class="m">covered, wait</text></g>
+        <g id="st-leap"><rect x="540" y="40" width="180" height="66" rx="10" fill="#0c1923" stroke="#25404a" stroke-width="1.5"/><text x="630" y="68" text-anchor="middle" class="t">LEAP held</text><text x="630" y="88" text-anchor="middle" class="m">roll under 90 days</text></g>
+        <g id="st-sc"><rect x="540" y="294" width="180" height="66" rx="10" fill="#0c1923" stroke="#25404a" stroke-width="1.5"/><text x="630" y="322" text-anchor="middle" class="t">LEAP + short call</text><text x="630" y="342" text-anchor="middle" class="m">wait for expiry</text></g>
+        <g id="st-as"><rect x="40" y="294" width="180" height="66" rx="10" fill="#0c1923" stroke="#25404a" stroke-width="1.5"/><text x="130" y="322" text-anchor="middle" class="t">LEAP, short shares</text><text x="130" y="342" text-anchor="middle" class="m">after assignment</text></g>
         <g id="here" opacity="0"><rect id="here-box" x="0" y="0" width="64" height="20" rx="10" fill="#40e0bd"/><text id="here-txt" x="32" y="14" text-anchor="middle" style="fill:#08111a;font-weight:700;font-size:11px">NOW</text></g>
       </svg></div>
     </section>
@@ -129,10 +127,11 @@
     <!-- 6. Design notes -->
     <section class="section"><h2>Design notes</h2>
       <ul class="notes">
-        <li><strong>Why a filter on the wheel.</strong> A plain wheel keeps selling puts into a falling market and ends up writing calls below cost. The filter stops new puts and sells shares while the trend is down.</li>
-        <li><strong>Only resolvable tokens.</strong> <code>otm:1</code> and <code>5DTE+</code> need only listed strikes. <code>delta:30</code> and <code>mid</code> need a chain snapshot Robin does not have yet.</li>
+        <li><strong>Why a filter on the PMCC.</strong> The LEAP carries about three quarters of the stock's direction. Holding it through a downtrend loses far more than a week of call premium earns, so the filter closes both legs when the trend turns down.</li>
+        <li><strong>Only resolvable tokens.</strong> <code>pct:</code> and <code>DTE+</code> need only listed strikes and expiries. <code>delta:</code> and <code>mid</code> need a chain snapshot Robin does not have yet, so the script turns the target deltas into <code>pct:</code> strikes with Black–Scholes at the tracker's latest implied volatility.</li>
+        <li><strong>Earnings weeks.</strong> No weekly call is written when an announced NVDA earnings date falls within the week. Dates are listed in the script as NVDA announces them.</li>
         <li><strong>Fail loudly.</strong> Stale LSEG data or an unreadable <code>positions.json</code> stops the job before any order file is written.</li>
-        <li><strong>Idempotent ids.</strong> <code>nvda-csp-2026-11-23</code>: step plus session date, so a rerun cannot fill twice.</li>
+        <li><strong>Idempotent ids.</strong> <code>nvda-leap-2026-11-23</code>: step plus session date, so a rerun cannot fill twice.</li>
         <li><strong>Both paths.</strong> Same file at <code>open_orders.json</code> (assignment) and <code>mkt/open_orders.json</code> (Sanji spec).</li>
         <li><strong>Prices on Luffy.</strong> NVDA (conid <code>4815747</code>) is tracked in <code>price_history.json</code> so Sanji has bars to fill against.</li>
       </ul>
@@ -182,9 +181,9 @@
         sigTip.innerHTML=`${p.d} · trend <b>${p.m20>p.m50?'up':'down'}</b><br>Close <b>${money(p.c)}</b><br><span style="color:${S1}">━</span> 20d <b>${money(p.m20)}</b><br><span style="color:${S2}">┅</span> 50d <b>${money(p.m50)}</b>`;return x},sigTip);
     }
 
-    /* ---------- wheel highlight ---------- */
+    /* ---------- position highlight ---------- */
     function markState(b){
-      const id=b.short_puts?'st-sp':b.short_calls?'st-sc':b.shares>=100?'st-long':'st-flat';
+      const id=b.shares<0?'st-as':b.short_calls?'st-sc':(b.long_calls||b.long_options)?'st-leap':'st-flat';
       const r=$(id).querySelector('rect');r.setAttribute('stroke','#40e0bd');r.setAttribute('stroke-width','2.5');
       const x=+r.getAttribute('x')+180-64-8,y=+r.getAttribute('y')-10;$('here').setAttribute('transform',`translate(${x},${y})`);$('here').setAttribute('opacity',1);
     }
@@ -196,8 +195,9 @@
       const orders=Array.isArray(d.orders)?d.orders:[],b=d.book||{};
       set('orders',JSON.stringify(orders,null,2));
       set('summary',d.reason?`${d.reason} ${orders.length} order(s) for ${d.for}.`:`Orders for ${d.for}.`);
-      if(d.book){markState(b);if(!orders.length&&!b.shares&&!b.short_puts&&!b.short_calls){
-        set('example',JSON.stringify([{id:`nvda-csp-${d.for}`,for:d.for,order_type:'mkt',action:'SHT',qty:1,underlying:4815747,contract:'put',expiry:'5DTE+',strike:'otm:1',ref:'open'}],null,2));$('example-wrap').hidden=false}}
+      const st=d.strikes||{};if(st.leap)set('lbl-leap','BUY call 270DTE+ '+st.leap);if(st.short)set('lbl-short','SHT call 5DTE+ '+st.short);
+      if(d.book){markState(b);if(!orders.length&&!b.shares&&!b.short_calls&&!b.long_options){
+        set('example',JSON.stringify([{id:`nvda-leap-${d.for}`,for:d.for,order_type:'mkt',action:'BUY',qty:1,underlying:4815747,contract:'call',expiry:'270DTE+',strike:st.leap||'pct:-17',ref:'open'}],null,2));$('example-wrap').hidden=false}}
       drawSignal();addEventListener('resize',drawSignal);
     }).catch(e=>{set('status','Signal unavailable');set('summary','Could not load signal.json: '+e.message)});
 

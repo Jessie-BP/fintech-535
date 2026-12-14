@@ -14,6 +14,8 @@ SPEC.loader.exec_module(orders)
 
 FOR = date(2026, 11, 17)
 NVDA = 4815747
+LEAP = {"conid": NVDA, "contract": "call", "qty": 1, "expiry": "2027-12-17", "strike": 130}
+SHORT = {"conid": NVDA, "contract": "call", "qty": -1, "expiry": "2026-11-20", "strike": 175}
 
 
 class OrderPlanningTests(unittest.TestCase):
@@ -25,24 +27,25 @@ class OrderPlanningTests(unittest.TestCase):
     def plan(self, closes, book):
         with patch.object(orders, "latest_session", return_value=closes[-1][0]), patch.object(
             orders, "next_session", return_value=FOR
-        ):
+        ), patch.object(orders, "latest_iv", return_value=(0.58, "test")):
             return orders.plan(closes, book, self.today)
 
-    def test_flat_book_uptrend_writes_cash_secured_put(self):
+    def test_flat_book_uptrend_buys_leap(self):
         generated, signal = self.plan(self.rising, {})
         self.assertEqual(generated, [{
-            "id": "nvda-csp-2026-11-17",
+            "id": "nvda-leap-2026-11-17",
             "for": "2026-11-17",
             "order_type": "mkt",
-            "action": "SHT",
+            "action": "BUY",
             "qty": 1,
             "underlying": NVDA,
-            "contract": "put",
-            "expiry": "5DTE+",
-            "strike": "otm:1",
+            "contract": "call",
+            "expiry": "270DTE+",
+            "strike": "pct:-17",
             "ref": "open",
         }])
         self.assertEqual(signal["trend"], "up")
+        self.assertEqual(signal["strikes"], {"leap": "pct:-17", "short": "pct:5"})
         # Chart history: one point per session that has a 50-day mean, newest last.
         self.assertEqual(len(signal["history"]), 70 - 49)
         self.assertEqual(signal["history"][-1]["c"], 169)
@@ -53,41 +56,61 @@ class OrderPlanningTests(unittest.TestCase):
         self.assertEqual(generated, [])
         self.assertEqual(signal["trend"], "down")
 
-    def test_assigned_shares_uptrend_writes_covered_call(self):
-        book = {"positions": [{"conid": NVDA, "contract": "underlying", "qty": 100}]}
+    def test_leap_held_uptrend_writes_weekly_call(self):
+        book = {"positions": [LEAP]}
         generated, _ = self.plan(self.rising, book)
         self.assertEqual(len(generated), 1)
         o = generated[0]
-        self.assertEqual((o["id"], o["action"], o["qty"], o["contract"], o["strike"]),
-                         ("nvda-cc-2026-11-17", "SHT", 1, "call", "otm:1"))
+        self.assertEqual((o["id"], o["action"], o["qty"], o["contract"], o["expiry"]),
+                         ("nvda-cc-2026-11-17", "SHT", 1, "call", "5DTE+"))
+        self.assertTrue(o["strike"].startswith("pct:"))
 
-    def test_shares_downtrend_sells_shares(self):
-        book = {"positions": [{"conid": NVDA, "qty": 100}]}
+    def test_earnings_week_skips_short_call(self):
+        generated, _ = orders.pmcc_orders(orders.book_state({"positions": [LEAP]}), True, 150.0, FOR,
+                                          0.58, ["2026-11-19"])
+        self.assertEqual(generated, [])
+        generated, _ = orders.pmcc_orders(orders.book_state({"positions": [LEAP]}), True, 150.0, FOR,
+                                          0.58, ["2026-12-19"])
+        self.assertEqual([o["action"] for o in generated], ["SHT"])
+
+    def test_short_call_open_waits_in_uptrend(self):
+        book = {"positions": [LEAP, SHORT]}
+        self.assertEqual(self.plan(self.rising, book)[0], [])
+
+    def test_downtrend_closes_both_legs_by_name(self):
+        book = {"positions": [LEAP, SHORT]}
         generated, _ = self.plan(self.falling, book)
-        self.assertEqual([(o["action"], o["qty"], o["contract"]) for o in generated],
-                         [("SEL", 100, "underlying")])
-        self.assertNotIn("strike", generated[0])
-        self.assertNotIn("expiry", generated[0])
-
-    def test_open_short_option_waits(self):
-        for book in (
-            {"positions": [{"underlying": NVDA, "contract": "put", "qty": -1}]},
-            {"positions": [{"underlying": NVDA, "contract": "call", "qty": 1, "side": "short"},
-                           {"conid": NVDA, "qty": 100}]},
-        ):
-            for closes in (self.rising, self.falling):
-                self.assertEqual(self.plan(closes, book)[0], [], book)
-
-    def test_odd_lot_is_sold_before_calls(self):
-        generated, _ = self.plan(self.rising, {"positions": [{"conid": NVDA, "qty": 101}]})
-        self.assertEqual([(o["action"], o["qty"], o["contract"]) for o in generated],
-                         [("SEL", 1, "underlying"), ("SHT", 1, "call")])
+        self.assertEqual([(o["action"], o["qty"], o["expiry"], o["strike"]) for o in generated],
+                         [("BTC", 1, "2026-11-20", 175), ("SEL", 1, "2027-12-17", 130)])
         self.assertEqual(len({o["id"] for o in generated}), 2)
 
-    def test_not_enough_cash_skips_the_put(self):
-        generated, signal = self.plan(self.rising, {"cash": 1000.0, "positions": []})
+    def test_downtrend_without_contract_names_does_not_guess(self):
+        book = {"positions": [{"conid": NVDA, "contract": "call", "qty": 1}]}
+        generated, signal = self.plan(self.falling, book)
         self.assertEqual(generated, [])
-        self.assertIn("does not secure a put", signal["reason"])
+        self.assertIn("by hand", signal["reason"])
+
+    def test_leap_near_expiry_is_rolled(self):
+        old = {**LEAP, "expiry": "2027-01-15"}
+        generated, _ = self.plan(self.rising, {"positions": [old]})
+        self.assertEqual([(o["action"], o["expiry"]) for o in generated],
+                         [("SEL", "2027-01-15"), ("BUY", "270DTE+")])
+
+    def test_assigned_short_shares_are_covered(self):
+        book = {"positions": [LEAP, {"conid": NVDA, "qty": -100}]}
+        generated, _ = self.plan(self.rising, book)
+        self.assertEqual([(o["action"], o["qty"], o["contract"]) for o in generated][0],
+                         ("BTC", 100, "underlying"))
+
+    def test_foreign_puts_block_orders(self):
+        book = {"positions": [{"underlying": NVDA, "contract": "put", "qty": -1}]}
+        for closes in (self.rising, self.falling):
+            self.assertEqual(self.plan(closes, book)[0], [])
+
+    def test_delta_to_pct(self):
+        self.assertEqual(orders.delta_to_pct(0.75, 0.58, 0.8), -17)
+        self.assertEqual(orders.delta_to_pct(0.30, 0.58, 7 / 365), 5)
+        self.assertGreater(orders.delta_to_pct(0.30, 0.90, 7 / 365), orders.delta_to_pct(0.30, 0.40, 7 / 365))
 
     def test_sessions_follow_the_clock_not_the_date(self):
         try:
@@ -125,8 +148,7 @@ class OrderPlanningTests(unittest.TestCase):
                 orders.plan(self.rising, {}, self.today)
         with self.assertRaises(ValueError):
             state({"positions": [{"conid": NVDA, "qty": "1"}]})
-        with self.assertRaises(ValueError):
-            state({"positions": [{"conid": NVDA, "qty": -5}]})
+        self.assertEqual(state({"positions": [{"conid": NVDA, "qty": -100}]})["shares"], -100)
         with self.assertRaises(ValueError):
             state({"positions": [{"conid": NVDA, "contract": "future", "qty": 1}]})
 
