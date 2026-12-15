@@ -1,10 +1,10 @@
 {
   "strategy": "NVDA PMCC (LEAP + weekly calls) with a 20/50-day trend filter",
-  "as_of": "2026-12-14",
+  "as_of": "2026-12-15",
   "for": "2026-12-16",
-  "close": 123.62,
-  "ma20": 143.744,
-  "ma50": 182.6304,
+  "close": 119.22,
+  "ma20": 141.898,
+  "ma50": 180.2368,
   "trend": "down",
   "book": {
     "shares": 0,
@@ -17,8 +17,8 @@
     "legs": []
   },
   "reason": "Trend is down and no LEAP is held. Stay out.",
-  "iv": 59.31,
-  "iv_note": "tracker IV 59.3% (2026-12-11)",
+  "iv": 59.66,
+  "iv_note": "tracker IV 59.7% (2026-12-14)",
   "strikes": {
     "leap": "pct:-17",
     "short": "pct:5"
@@ -1459,6 +1459,12 @@
       "c": 123.62,
       "m20": 143.74,
       "m50": 182.63
+    },
+    {
+      "d": "2026-12-15",
+      "c": 119.22,
+      "m20": 141.9,
+      "m50": 180.24
     }
   ]
 }
