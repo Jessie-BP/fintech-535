@@ -17,8 +17,8 @@
     "legs": []
   },
   "reason": "Trend is down and no LEAP is held. Stay out.",
-  "iv": 50.09,
-  "iv_note": "tracker IV 50.1% (2026-12-30)",
+  "iv": 51.16,
+  "iv_note": "tracker IV 51.2% (2026-12-31)",
   "strikes": {
     "leap": "pct:-16",
     "short": "pct:4"
